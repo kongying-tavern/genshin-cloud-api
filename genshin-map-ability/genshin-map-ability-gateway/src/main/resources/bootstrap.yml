@@ -86,6 +86,10 @@ spring:
 
   cloud:
     gateway:
+      # 堆栈回传头 V-Debug 仅供本地直连 api-core 调试。经网关的外部请求一律剥掉，
+      # 避免任意调用方带 V-Debug: DEBUG 拿到服务端堆栈。
+      default-filters:
+        - RemoveRequestHeader=V-Debug
       discovery:
         locator:
           enabled: true # 开启从注册中心动态创建路由的功能
