@@ -151,8 +151,8 @@ public class ClientUtils {
         if (Objects.nonNull(request)) {
             return request;
         }
-        final ServletRequestAttributes servletRequestAttributes =
-            (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        final ServletRequestAttributes servletRequestAttributes = (ServletRequestAttributes) RequestContextHolder
+            .getRequestAttributes();
         return Objects.isNull(servletRequestAttributes) ? null : servletRequestAttributes.getRequest();
     }
 }
