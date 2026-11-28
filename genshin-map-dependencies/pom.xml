@@ -17,7 +17,7 @@
         <protobuf.version>4.33.0</protobuf.version>
         <springdoc.version>1.6.11</springdoc.version>
         <swagger.version>2.2.2</swagger.version>
-        <nimbus-jose-jwt.version>9.37.4</nimbus-jose-jwt.version>
+        <nimbus-jose-jwt.version>8.23</nimbus-jose-jwt.version>
         <springboot.version>2.3.12.RELEASE</springboot.version>
         <netty.version>4.1.65.Final</netty.version>
         <socketio.version>2.0.11</socketio.version>

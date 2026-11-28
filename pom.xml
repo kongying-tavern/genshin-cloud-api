@@ -118,11 +118,14 @@
                 <version>4.12.0</version>
             </dependency>
 
-            <!-- nimbus-jose-jwt / postgresql（安全版本钉子：spring 系列 BOM 先导入会以 8.19 / 42.2.20 压住 deps BOM 的管控，运行时真实生效的版本以这里的根 pom 条目为准） -->
+            <!-- nimbus-jose-jwt / postgresql（安全版本钉子：spring 系列 BOM 先导入会以 8.19 / 42.2.20 压住 deps BOM 的管控，运行时真实生效的版本以这里的根 pom 条目为准）
+                 nimbus 必须留在 8.x：Spring Security 5.3.9 的 NimbusJwtDecoder 按 8.x 的 Header.toJSONObject(): JSONObject 签名编译，
+                 升到 9.x（返回 Map）会在运行中抛 NoSuchMethodError，导致网关解码 JWT 失败、全部带 token 请求 502。
+                 CVE-2025-53864 只影响 9.37.x < 9.37.4 与 10.0.x < 10.0.2，8.x 不受影响。 -->
             <dependency>
                 <groupId>com.nimbusds</groupId>
                 <artifactId>nimbus-jose-jwt</artifactId>
-                <version>9.37.4</version>
+                <version>8.23</version>
             </dependency>
             <dependency>
                 <groupId>org.postgresql</groupId>
