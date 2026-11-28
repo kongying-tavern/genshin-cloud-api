@@ -23,9 +23,18 @@ import java.util.stream.Collectors;
 public class PgsqlUtils {
 
     /**
-     * long 数组字面量：仅允许「非负整数 + 逗号」
+     * long 数组字面量：仅允许「非负整数 + 逗号」。
+     *
+     * <p>用单字符类加量词，而不是 {@code \d+(,\d+)*}。后者的重复组在 JDK 里由
+     * {@code Pattern$Loop} 递归展开，栈深随条目数线性增长；全库点位 ID 上万条时
+     * 会在启动期直接抛 {@code StackOverflowError}。本正则只用字符类，
+     * 由 {@code Curly} 迭代匹配，栈深与输入长度无关。
+     *
+     * <p>这里不校验逗号位置（如 {@code 1,,2}），因为输入是本类逐项校验过的
+     * long 列表用 {@code joining(",")} 拼出的，结构上不可能产生畸形串。
+     * 安全性由「逐项校验非负」保证，正则只负责挡住意外混入的注入字符。
      */
-    private static final Pattern UNNEST_LONG_PATTERN = Pattern.compile("\\d+(,\\d+)*");
+    private static final Pattern UNNEST_LONG_PATTERN = Pattern.compile("[0-9,]+");
 
     /**
      * string 数组字面量单项：仅允许 [A-Za-z0-9._-]（group_id 等均为 UUID/ASCII 标识）
