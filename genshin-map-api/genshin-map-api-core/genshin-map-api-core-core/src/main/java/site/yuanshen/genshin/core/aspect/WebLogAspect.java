@@ -40,11 +40,16 @@ public class WebLogAspect {
     };
 
     /**
-     * 敏感字段名关键字（大小写不敏感）：命中后把对应 JSON 值整体替换为 "***"
+     * 敏感字段名关键字（大小写不敏感）：命中后把对应 JSON 值整体替换为 "***"。
+     *
+     * <p>字符串值那一支用原子组加占有量词，而不是 {@code "(?:[^"\\]|\\.)*"}。
+     * 后者的交替组在 JDK 里由 {@code Pattern$Loop} 递归展开，栈深随字段值长度增长；
+     * 一个上千字符的 token 就能把请求线程栈打爆。原子组一次定稿、不再回退，
+     * 栈深与值长度无关，同时仍认得 {@code \"} 这类转义引号。
      */
     private static final Pattern SENSITIVE_JSON_PATTERN = Pattern.compile(
         "(\"[^\"]*(?:password|passwd|token|secret|credential|authorization)[^\"]*\"\\s*:\\s*)"
-            + "(?:\"(?:[^\"\\\\]|\\\\.)*\"|[^,}\\]\\s]+)",
+            + "(?:\"(?>[^\"\\\\]++|\\\\.)*+\"|[^{,}\\]\\s]+)",
         Pattern.CASE_INSENSITIVE
     );
 
@@ -102,7 +107,7 @@ public class WebLogAspect {
         try {
             // 入参可能含 password/token 等敏感信息，落地日志前统一脱敏
             args = maskSensitiveJson(JSON.toJSONString(sanitizeArgs(joinPoint.getArgs()), defaultWriteFeatures));
-        } catch (OutOfMemoryError e) {
+        } catch (OutOfMemoryError | StackOverflowError e) {
             args = "[Too long arguments]";
         }
         log.info(
@@ -162,8 +167,9 @@ public class WebLogAspect {
             STOP_WATCH_THREAD_LOCAL.get().stop();
             String s;
             try {
-                s = JSON.toJSONString(result, defaultWriteFeatures);
-            } catch (OutOfMemoryError e) {
+                // 出参同样可能含 token/secret，与入参走同一套脱敏
+                s = maskSensitiveJson(JSON.toJSONString(result, defaultWriteFeatures));
+            } catch (OutOfMemoryError | StackOverflowError e) {
                 s = "[Too large data]";
             }
             log.info(
