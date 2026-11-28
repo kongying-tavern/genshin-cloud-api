@@ -22,7 +22,9 @@
     <properties>
         <springboot.version>2.3.12.RELEASE</springboot.version>
         <springcloud.version>Hoxton.SR12</springcloud.version>
-        <springcloud-alibaba.version>2.2.7.RELEASE</springcloud-alibaba.version>
+        <!-- 2.2.11 绑定 nacos-client 2.2.0：支持与 nacos-server 2.x 的能力协商
+             （2.0.3 遇到服务端 abilityTable 推送会报 Error to process server push response） -->
+        <springcloud-alibaba.version>2.2.11</springcloud-alibaba.version>
         <log4j2.version>2.25.5</log4j2.version>
 
         <maven-plugin.version>3.8.1</maven-plugin.version>
