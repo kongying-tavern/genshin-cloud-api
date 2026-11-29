@@ -12,7 +12,7 @@ import java.util.Base64;
  * HMAC-SHA256 与 hex 编解码（DSP 签名）。
  *
  * <p>DSP 签名统一用小写 hex：只有一种字母表、无填充、无大小写歧义，签发端 / 验证端 /
- * 校验接口三方用任意语言实现都不可能写错而不立刻全部验签失败。身份令牌（JWT）的编解码
+ * 校验接口三方用任意语言实现都不可能写错而不立刻全部验签失败。业务令牌（JWT）的编解码
  * 受规范约束仍走 base64url，见 {@link #DECODER} 与 {@link #decodeBase64Url}，不在此列。
  */
 public final class DspSigner {
@@ -28,7 +28,7 @@ public final class DspSigner {
      * 计算 DSP 签名，返回【小写 hex】字符串（32 字节 → 64 字符，无填充、无大小写歧义）。
      *
      * <p>这与验证端 {@code dsp_protocol.lua} 的 {@code hmac_hex}、以及校验接口第二段签名共用
-     * 同一种字符集 —— 任意一端改了编码都必须三方同改同上线，否则所有合法票会被拒。身份令牌
+     * 同一种字符集 —— 任意一端改了编码都必须三方同改同上线，否则所有合法的 DSP 凭证会被拒。业务令牌
      * （JWT）仍走 base64url，见 {@link #encodeBase64Url} / {@link #decodeBase64Url}，与本文无关。
      */
     public static String sign(String secretKey, String message) {
@@ -53,7 +53,7 @@ public final class DspSigner {
      * <p>它挡的不是「算法库坏了」—— {@code HmacSHA256} 在 JCE 里太老，坏掉的情况几乎不存在。
      * 它挡的是「这台机器上 mac.init 之后悄悄走了另一条路径」这种看不出症状的偏差：
      * Provider 被换过、容器里打了补丁、某次 JDK 升级改了默认值 —— 症状都是同一个，
-     * 上线之后所有票签得不对、所有回流验不过，而且线上日志只会写「签名不一致」，
+     * 上线之后所有凭证签得不对、所有回流验不过，而且线上日志只会写「签名不一致」，
      * 指向「两把密钥配错了」这个最常见的猜测。跑一遍已知答案，把这一整片排查空间
      * 在启动期一次性消掉。
      *
@@ -71,7 +71,7 @@ public final class DspSigner {
             throw new IllegalStateException(
                 "DSP HMAC-SHA256 启动自检失败：拿 RFC 4231 的测试向量算出 " + actual
                     + "，期望 " + RFC4231_VECTOR_1
-                    + " —— 这台机器上的 HmacSHA256 实现与预期不一致，签出来的票边缘一律验不过"
+                    + " —— 这台机器上的 HmacSHA256 实现与预期不一致，签出来的凭证边缘一律验不过"
             );
         }
     }

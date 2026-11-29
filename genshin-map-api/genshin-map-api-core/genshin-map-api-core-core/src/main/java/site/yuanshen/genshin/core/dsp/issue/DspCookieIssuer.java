@@ -16,15 +16,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 签发端：把一张 CDN 访问票据写成两个 Set-Cookie 头（Sign、Payload）。
+ * 签发端：把一张 CDN 访问DSP 凭证写成两个 Set-Cookie 头（Sign、Payload）。
  *
- * <p>票据只承载 uid 与 exp，不承载资源范围 —— 「哪些路径需要验票」由 CDN 的路径规则决定，
- * 「这张票现在还能不能用」由校验段每次回调现判，两者都不写进票据。范围不在票据里的好处是
- * 它不会被票据一起复制走：爬虫拿到票，也只能以这个 uid 的身份去问校验段，而校验段读的是
- * 服务端当前状态 —— 封禁、登出不必等票据过期就生效。
+ * <p>DSP 凭证只承载 uid 与 exp，不承载资源范围 —— 「哪些路径需要验证凭证」由 CDN 的路径规则决定，
+ * 「这份 DSP 凭证现在还能不能用」由校验段每次回调现判，两者都不写进DSP 凭证。范围不在DSP 凭证里的好处是
+ * 它不会被DSP 凭证一起复制走：爬虫拿到凭证，也只能以这个 uid 的身份去问校验段，而校验段读的是
+ * 服务端当前状态 —— 封禁、登出不必等DSP 凭证过期就生效。
  *
  * <p>职责边界 —— 这里只负责「签」。防爬虫的实际效果取决于调用方在这之前的动作：额度扣减、
- * 频率限制、人机校验。签名本身拦不住能跑 JS 的爬虫，它只是把「直接爬」变成「先拿票」。
+ * 频率限制、人机校验。签名本身拦不住能跑 JS 的爬虫，它只是把「直接爬」变成「先拿凭证」。
  */
 @Slf4j
 @Component
@@ -59,7 +59,7 @@ public class DspCookieIssuer {
         // 它同时是 Cookie 的 Max-Age，所以这个守卫也顺带保住了「浏览器不会当场丢弃 Cookie」
         long expirySeconds = dspProperties.getSigningExpirySeconds();
         if (expirySeconds <= 0) {
-            throw new IllegalStateException("dsp.signing.expiry-seconds 必须为正数，否则签出来的票立即过期");
+            throw new IllegalStateException("dsp.signing.expiry-seconds 必须为正数，否则签出来的凭证立即过期");
         }
 
         long expireAt = Instant.now().getEpochSecond() + expirySeconds;
@@ -86,8 +86,8 @@ public class DspCookieIssuer {
         String domain = dspProperties.getCookieDomain();
         String path = dspProperties.getCookiePath();
         String sameSite = dspProperties.getCookieSameSite();
-        // Max-Age 与签名寿命取同一个值，浏览器与边缘对「这张票还能用多久」始终一致：
-        // 既不会出现「Cookie 还在、签名已过期」的死票，也不会出现「签名还有效、Cookie 已先被丢弃」
+        // Max-Age 与签名寿命取同一个值，浏览器与边缘对「这份 DSP 凭证还能用多久」始终一致：
+        // 既不会出现「Cookie 还在、签名已过期」的死凭证，也不会出现「签名还有效、Cookie 已先被丢弃」
         long maxAge = dspProperties.getSigningExpirySeconds();
 
         ResponseCookie.ResponseCookieBuilder cookie = ResponseCookie.from(name, value)

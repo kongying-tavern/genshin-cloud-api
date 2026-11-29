@@ -27,7 +27,7 @@ package site.yuanshen.genshin.core.dsp.protocol;
  * \n 不在 payload 正则与数字的字符集里，切分点唯一。
  *
  * <p>协议里没有版本位。遇到「形状相同但语义变了」的变更（例如 exp 从秒改成毫秒），用
- * 「重置 Cookie 前缀」或「改字段名」隔离 —— 前者让浏览器根本不会带上旧票，后者让旧票的正则
+ * 「重置 Cookie 前缀」或「改字段名」隔离 —— 前者让浏览器根本不会带上旧凭证，后者让旧凭证的正则
  * 直接不匹配。两者都是发布动作，不必在待签串里长期占一个字节。
  */
 public final class DspProtocol {
@@ -38,7 +38,7 @@ public final class DspProtocol {
     /**
      * Cookie 字段名后缀，实际名字由 dsp.cookie.prefix 拼出。
      *
-     * <p>只有 Sign 与 Payload 两个：票据里不携带「校验接口在哪」这类地址信息 —— 回调目标
+     * <p>只有 Sign 与 Payload 两个：DSP 凭证里不携带「校验接口在哪」这类地址信息 —— 回调目标
      * 只存在边缘自己的配置里，请求方能影响它的任何一点都是 SSRF 面。
      */
     public static final String FIELD_SIGN = "Sign";
@@ -52,8 +52,8 @@ public final class DspProtocol {
      * <p>校验段用 {@code long} 存这些数，本身不会有精度问题；卡这条线是为了让<b>两端口径一致</b>：
      * 边缘是 Lua，数字就是 double，超过这个值的数在边缘侧已经失真 ——
      * kid 会算出错误的 {@code floor(kid / slotCount)} 与 {@code kid mod slotCount}，于是选到
-     * 错误的令牌，症状是这台边缘<b>所有</b>回流都验不过、日志里却只有「签名不一致」；
-     * uid 则会让两个本不相同的 uid 撞成同一个值，于是两个用户的票静默等价。
+     * 错误的回流密钥，症状是这台边缘<b>所有</b>回流都验不过、日志里却只有「签名不一致」；
+     * uid 则会让两个本不相同的 uid 撞成同一个值，于是两个用户的凭证静默等价。
      *
      * <p>边缘侧的启动期检查（DSP_EDGE_KID 按 base + kidJitter·slotCount 定界、payload 按
      * 位数与定长串比较定界）已经在源头挡住，这里再挡一次，是让「配错了会拒」这件事在
@@ -62,10 +62,10 @@ public final class DspProtocol {
     public static final long MAX_SAFE_INTEGER = 9_007_199_254_740_991L;
 
     /**
-     * 第二段待签串：边缘用自己的令牌签，回调校验段时带上。
+     * 第二段待签串：边缘用自己的回流密钥签，回调校验段时带上。
      *
      * <p>只签 payload 与 timestamp 两个字段，判据是「校验段会不会读它」。校验端只回答
-     * 「这张票现在能不能取资源」—— 一档结论，放行或拒绝，不按请求路径做范围判定，所以
+     * 「这份 DSP 凭证现在能不能取资源」—— 一档结论，放行或拒绝，不按请求路径做范围判定，所以
      * 请求的 resource 不入签；clientIp 目前没有读取方，也不入签。将来若出现要据此拒绝的
      * 判断（例如同一 uid 从大量 IP 访问），再把对应字段加回来，那是两端同发的协议变更。
      *

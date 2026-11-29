@@ -28,7 +28,7 @@ import lombok.Data;
 @Data
 public class DspVerifyRequest {
 
-    /** 票面原文（第一段签名签的就是它），查询串形式。不得为空。 */
+    /** 载荷原文（第一段签名签的就是它），查询串形式。不得为空。 */
     private String payload;
 
     /** 边缘写下回流时间戳的原始字符串。原样进待签串，不得为空、不得重新格式化。 */
@@ -38,7 +38,7 @@ public class DspVerifyRequest {
     private String signature;
 
     /**
-     * 边缘身份编号，非负整数。它不影响签名，只用来选令牌：
+     * 边缘身份编号，非负整数。它不影响签名，只用来选回流密钥：
      * {@code slot = kid mod slotCount}。
      */
     private Long kid;

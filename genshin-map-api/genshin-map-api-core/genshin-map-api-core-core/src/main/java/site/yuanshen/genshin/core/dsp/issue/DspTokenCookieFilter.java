@@ -29,14 +29,14 @@ import java.util.Map;
  * 登录换 token 时顺带下发 DSP Cookie。
  *
  * <p>挂在 /oauth/token 的成功响应上：登录成功 → 拿到 JWT → 从 JWT 里取出 userId →
- * 签一张 CDN 访问票塞回响应。客户端无需任何额外调用，前端在原有 Cookie 之外多了两个。
+ * 签一张 CDN 访问凭证塞回响应。客户端无需任何额外调用，前端在原有 Cookie 之外多了两个。
  *
  * <p><b>执行顺序很关键</b>：本过滤器必须排在 springSecurityFilterChain 之前。
  * Spring Security 的过滤器链在 order = -100，处理完 /oauth/token 后直接写出响应、
  * 不会再向下传递，所以排在它之后的普通过滤器根本看不到这个请求。
  * 因此这里显式声明 @Order(-200)。
  *
- * <p>签发失败只记日志、不影响登录：拿不到 CDN 票是降级，登录失败是事故。
+ * <p>签发失败只记日志、不影响登录：拿不到 CDN 凭证是降级，登录失败是事故。
  */
 @Slf4j
 @Component
@@ -122,13 +122,13 @@ public class DspTokenCookieFilter extends OncePerRequestFilter {
             return;
         }
 
-        // 发票范围按角色收紧。userRoles 是签发时写进 JWT 的 code 列表（见
+        // 发凭证范围按角色收紧。userRoles 是签发时写进 JWT 的 code 列表（见
         // AuthorizationServerConfiguration），刷新 token 也会带上，所以登录与刷新两条路径
-        // 共用同一判断。不在白名单的账号连票都拿不到，校验接口那侧的占位 businessDecision
+        // 共用同一判断。不在白名单的账号连凭证都拿不到，校验接口那侧的占位 businessDecision
         // 就不会被普通用户触发。
         JSONArray userRoles = claims.getJSONArray("userRoles");
         if (!isAllowedRole(userRoles)) {
-            log.debug("用户 {} 角色 {} 不在允许发票的范围内，跳过 DSP Cookie 签发", userId, userRoles);
+            log.debug("用户 {} 角色 {} 不在允许发凭证的范围内，跳过 DSP Cookie 签发", userId, userRoles);
             return;
         }
 
@@ -141,12 +141,12 @@ public class DspTokenCookieFilter extends OncePerRequestFilter {
     }
 
     /**
-     * 记一条 {@code DSP_ISSUE} 操作日志，留下「谁在什么时候拿到了哪张票」。
+     * 记一条 {@code DSP_ISSUE} 操作日志，留下「谁在什么时候拿到了哪张凭证」。
      *
      * <p>把请求显式传给 {@link ClientUtils}：本过滤器排在 RequestContextFilter（order = -105）之前，
      * 过滤器链上还没有「当前请求」，不显式传的话 ipv4 会记成 "N/A"。
      *
-     * <p>只在签发成功后调用。写日志失败只告警 —— 票已经签好也塞进响应头了，不该因为日志表
+     * <p>只在签发成功后调用。写日志失败只告警 —— 凭证已经签好也塞进响应头了，不该因为日志表
      * 不可用就让这次登录失败（与签发失败的处理同理：那是降级，这不是事故）。
      */
     private void recordIssueAction(HttpServletRequest request, long userId, DspCookieIssuer.Issued issued) {
@@ -164,10 +164,10 @@ public class DspTokenCookieFilter extends OncePerRequestFilter {
     }
 
     /**
-     * token 里的角色是否命中允许发票的白名单。
+     * token 里的角色是否命中允许发凭证的白名单。
      *
-     * <p>userRoles 是 code 列表，逐项比对，命中任意一个即发票。列表缺失或为空时不发票，
-     * 因为「没有角色信息」不等于「有发票资格」。
+     * <p>userRoles 是 code 列表，逐项比对，命中任意一个即发凭证。列表缺失或为空时不发凭证，
+     * 因为「没有角色信息」不等于「有发凭证资格」。
      */
     private boolean isAllowedRole(JSONArray userRoles) {
         if (userRoles == null || userRoles.isEmpty()) {
@@ -183,7 +183,7 @@ public class DspTokenCookieFilter extends OncePerRequestFilter {
 
     /**
      * 只解析载荷段，不做签名校验 —— 这个 token 是本次请求刚由本服务签发的，
-     * 这里只是读出身份用于签票，不依赖它做任何安全判定。
+     * 这里只是读出身份用于签发凭证，不依赖它做任何安全判定。
      */
     private static JSONObject decodeJwtClaims(String jwt) {
         String[] parts = jwt.split("\\.");
