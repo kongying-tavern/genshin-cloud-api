@@ -24,6 +24,10 @@ dsp:
     secret-key: "{{DSP_SIGNING_SECRET_KEY}}"
     # 票据寿命，同时也是 Cookie 的 Max-Age；须不小于 access_token 有效期（1800s）
     expiry-seconds: {{DSP_SIGNING_EXPIRY_SECONDS}}
+  issue:
+    # 允许下发 DSP 凭证的角色 code，逗号分隔，不留空格。
+    # 只有命中这里任一角色的账号在登录 / 刷新时才会拿到票；写错角色名会启动失败。
+    allowed-roles: "{{DSP_ISSUE_ALLOWED_ROLES}}"
   # 下面这一组是【校验接口】用的，与上面的签发密钥是两把不同的密钥 ——
   # 混用会拆掉「两段签名不可互换」那层隔离。
   edge:

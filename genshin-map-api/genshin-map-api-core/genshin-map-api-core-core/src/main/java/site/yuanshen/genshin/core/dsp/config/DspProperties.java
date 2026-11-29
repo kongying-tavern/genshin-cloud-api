@@ -7,9 +7,11 @@ import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import site.yuanshen.data.enums.RoleEnum;
 import site.yuanshen.genshin.core.dsp.protocol.DspSigner;
 
 /**
@@ -153,6 +155,20 @@ public class DspProperties {
     @Value("${dsp.signing.expiry-seconds}")
     private long signingExpirySeconds;
 
+    /**
+     * 允许下发 DSP 凭证的角色代码，逗号分隔。
+     *
+     * <p>发票范围只给三类角色：系统管理员（ADMIN）、地图管理员（MAP_MANAGER）、
+     * 测试服人员（MAP_BETA）。角色的 JWT 声明是 code 列表
+     * （见 AuthorizationServerConfiguration），这里按 code 比对，不写死 userId —— 换人不改配置。
+     *
+     * <p>不给默认值：发票范围收紧是本项的意图，「配错了就给所有人发」比「启动失败」代价大得多。
+     */
+    @Value("${dsp.issue.allowed-roles}")
+    private String issueAllowedRoles;
+
+    private Set<String> issueAllowedRoleSet;
+
     // ---------- 校验接口侧（回流复核） ----------
     //
     // 上面那一组是【签发端】用的；下面这一组是本服务作为【校验接口】用的。
@@ -202,6 +218,8 @@ public class DspProperties {
                     + " 秒之间，当前为 " + signingExpirySeconds + "（超出多半是把秒写成了毫秒）"
             );
         }
+
+        issueAllowedRoleSet = parseAllowedRoles(issueAllowedRoles);
 
         // 校验接口侧。这一组的字段不在本类中，所以「漏配」不会表现为占位符解析失败，
         // 而是表现为这里判出来的空表 / 非正值 —— 报错变成显式校验，而不是绑定期异常
@@ -255,6 +273,47 @@ public class DspProperties {
                     + "）—— 容差接近票的寿命，等于没人再管这张票能用多久"
             );
         }
+    }
+
+    /**
+     * 解析允许发票的角色代码表。
+     *
+     * <p>每一项都按 {@link RoleEnum#getRoleFromCode(String)} 对照真实枚举，拼错就启动失败 ——
+     * 写错一个角色的后果是「那类人静默拿不到票」，只有日志里一行 debug，极难发现。
+     * 空表同样拦下：那等于谁都不发票，与「收紧范围」的意图不符。
+     */
+    private static Set<String> parseAllowedRoles(String raw) {
+        if (raw == null || raw.isBlank()) {
+            throw new IllegalStateException("dsp.issue.allowed-roles 不能为空");
+        }
+        Set<String> roles = new HashSet<>();
+        for (String part : raw.split(",")) {
+            String code = part.strip();
+            if (code.isEmpty()) {
+                throw new IllegalStateException(
+                    "dsp.issue.allowed-roles 含空项（逗号后不要留空），原文：" + raw
+                );
+            }
+            try {
+                RoleEnum.getRoleFromCode(code);
+            } catch (IllegalArgumentException e) {
+                throw new IllegalStateException(
+                    "dsp.issue.allowed-roles 含未知角色代码 " + code + "，原文：" + raw
+                );
+            }
+            roles.add(code);
+        }
+        if (roles.isEmpty()) {
+            throw new IllegalStateException("dsp.issue.allowed-roles 至少要有一个角色");
+        }
+        return Collections.unmodifiableSet(roles);
+    }
+
+    /**
+     * 角色代码是否在允许发票的范围内。
+     */
+    public boolean allowsIssueForRole(String roleCode) {
+        return roleCode != null && issueAllowedRoleSet.contains(roleCode);
     }
 
     /**

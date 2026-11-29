@@ -1,6 +1,7 @@
 package site.yuanshen.genshin.core.dsp.issue;
 
 import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -10,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.ContentCachingResponseWrapper;
+import site.yuanshen.genshin.core.dsp.config.DspProperties;
 import site.yuanshen.genshin.core.service.SysActionLogService;
 import site.yuanshen.genshin.core.utils.ClientUtils;
 
@@ -57,6 +59,8 @@ public class DspTokenCookieFilter extends OncePerRequestFilter {
     static final String ACTION_DSP_ISSUE = "DSP_ISSUE";
 
     private final DspCookieIssuer dspCookieIssuer;
+
+    private final DspProperties dspProperties;
 
     private final SysActionLogService sysActionLogService;
 
@@ -118,6 +122,16 @@ public class DspTokenCookieFilter extends OncePerRequestFilter {
             return;
         }
 
+        // 发票范围按角色收紧。userRoles 是签发时写进 JWT 的 code 列表（见
+        // AuthorizationServerConfiguration），刷新 token 也会带上，所以登录与刷新两条路径
+        // 共用同一判断。不在白名单的账号连票都拿不到，校验接口那侧的占位 businessDecision
+        // 就不会被普通用户触发。
+        JSONArray userRoles = claims.getJSONArray("userRoles");
+        if (!isAllowedRole(userRoles)) {
+            log.debug("用户 {} 角色 {} 不在允许发票的范围内，跳过 DSP Cookie 签发", userId, userRoles);
+            return;
+        }
+
         DspCookieIssuer.Issued issued = dspCookieIssuer.issue(userId);
         for (String setCookie : issued.getSetCookieHeaders()) {
             wrapper.addHeader(HttpHeaders.SET_COOKIE, setCookie);
@@ -147,6 +161,24 @@ public class DspTokenCookieFilter extends OncePerRequestFilter {
         } catch (Exception e) {
             log.warn("DSP 签发操作日志写入失败，不影响本次登录", e);
         }
+    }
+
+    /**
+     * token 里的角色是否命中允许发票的白名单。
+     *
+     * <p>userRoles 是 code 列表，逐项比对，命中任意一个即发票。列表缺失或为空时不发票，
+     * 因为「没有角色信息」不等于「有发票资格」。
+     */
+    private boolean isAllowedRole(JSONArray userRoles) {
+        if (userRoles == null || userRoles.isEmpty()) {
+            return false;
+        }
+        for (Object role : userRoles) {
+            if (dspProperties.allowsIssueForRole(role == null ? null : role.toString())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
