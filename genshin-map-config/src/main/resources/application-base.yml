@@ -1,7 +1,12 @@
 server:
+  # 收到 SIGTERM 后先等在途请求处理完，再关闭 WebServer 与销毁 bean。
+  shutdown: graceful
   cache:
     debounce-delay: 30
 spring:
+  lifecycle:
+    # 在途请求最长等待时间；超时后强制进入关闭流程。
+    timeout-per-shutdown-phase: 30s
   servlet:
     multipart:
       max-file-size: 10MB
