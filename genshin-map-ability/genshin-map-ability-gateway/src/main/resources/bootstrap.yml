@@ -57,6 +57,7 @@ genshin:
       - /api/item_common/**
       - /api/area/**
       - /api/history/**
+      - /api/notice/**
       - /system/user/register
       - /system/user/info/userList
     ADMIN:
