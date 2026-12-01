@@ -44,12 +44,13 @@ services:
     restart: always
     healthcheck:
       # Readiness signal:
-      #  1. gRPC port 9848 reachable (used by Spring Cloud Alibaba clients for
-      #     registration & config); `timeout` guards the TCP connect.
-      #  2. HTTP 8848 answers a successful curl probe (curl exists in the image);
-      #     `--max-time 5` guards against hanging.
-      test: ["CMD-SHELL", "bash -c 'timeout 5 bash -c \"echo > /dev/tcp/127.0.0.1/9848 2>/dev/null\" && curl -sf --max-time 5 http://127.0.0.1:8848/nacos/ >/dev/null 2>&1'"]
+      #  1. Nacos readiness API confirms core initialization is complete
+      #     (DB, cluster state, auth), which a plain TCP probe cannot tell.
+      #  2. gRPC port 9848 must be listening for Spring Cloud Alibaba clients
+      #     to register services and listen to config changes; `timeout`
+      #     guards the TCP connect.
+      test: ["CMD-SHELL", "curl -sf --max-time 5 http://127.0.0.1:8848/nacos/v1/console/health/readiness >/dev/null 2>&1 && timeout 5 bash -c 'echo > /dev/tcp/127.0.0.1/9848 2>/dev/null'"]
       interval: 10s
       timeout: 10s
       retries: 30
-      start_period: 20s
+      start_period: 1m

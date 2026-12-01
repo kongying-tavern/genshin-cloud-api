@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>site.yuanshen</groupId>
-    <artifactId>genshin-map-cloud</artifactId>
+    <artifactId>genshin-cloud-api</artifactId>
     <packaging>pom</packaging>
     <version>${gsapi.version}</version>
 
@@ -22,8 +22,10 @@
     <properties>
         <springboot.version>2.3.12.RELEASE</springboot.version>
         <springcloud.version>Hoxton.SR12</springcloud.version>
-        <springcloud-alibaba.version>2.2.7.RELEASE</springcloud-alibaba.version>
-        <log4j2.version>2.17.2</log4j2.version>
+        <!-- 2.2.11 绑定 nacos-client 2.2.0：支持与 nacos-server 2.x 的能力协商
+             （2.0.3 遇到服务端 abilityTable 推送会报 Error to process server push response） -->
+        <springcloud-alibaba.version>2.2.11</springcloud-alibaba.version>
+        <log4j2.version>2.25.5</log4j2.version>
 
         <maven-plugin.version>3.8.1</maven-plugin.version>
         <maven.compiler.source>11</maven.compiler.source>
@@ -72,22 +74,22 @@
             <dependency>
                 <groupId>org.apache.logging.log4j</groupId>
                 <artifactId>log4j-slf4j-impl</artifactId>
-                <version>2.17.2</version>
+                <version>2.25.5</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.logging.log4j</groupId>
                 <artifactId>log4j-jul</artifactId>
-                <version>2.17.2</version>
+                <version>2.25.5</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.logging.log4j</groupId>
                 <artifactId>log4j-core</artifactId>
-                <version>2.17.2</version>
+                <version>2.25.5</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.logging.log4j</groupId>
                 <artifactId>log4j-api</artifactId>
-                <version>2.17.2</version>
+                <version>2.25.5</version>
             </dependency>
             <dependency>
                 <groupId>com.lmax</groupId>
@@ -113,6 +115,22 @@
             <dependency>
                 <groupId>com.squareup.okhttp3</groupId>
                 <artifactId>okhttp</artifactId>
+                <version>4.12.0</version>
+            </dependency>
+
+            <!-- nimbus-jose-jwt / postgresql（安全版本钉子：spring 系列 BOM 先导入会以 8.19 / 42.2.20 压住 deps BOM 的管控，运行时真实生效的版本以这里的根 pom 条目为准）
+                 nimbus 必须留在 8.x：Spring Security 5.3.9 的 NimbusJwtDecoder 按 8.x 的 Header.toJSONObject(): JSONObject 签名编译，
+                 升到 9.x（返回 Map）会在运行中抛 NoSuchMethodError，导致网关解码 JWT 失败、全部带 token 请求 502。
+                 CVE-2025-53864 只影响 9.37.x < 9.37.4 与 10.0.x < 10.0.2，8.x 不受影响。 -->
+            <dependency>
+                <groupId>com.nimbusds</groupId>
+                <artifactId>nimbus-jose-jwt</artifactId>
+                <version>8.23</version>
+            </dependency>
+            <dependency>
+                <groupId>org.postgresql</groupId>
+                <artifactId>postgresql</artifactId>
+                <version>42.7.12</version>
             </dependency>
 
         </dependencies>
