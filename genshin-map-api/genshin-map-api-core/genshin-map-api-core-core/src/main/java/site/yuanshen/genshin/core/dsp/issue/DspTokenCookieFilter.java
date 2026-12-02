@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.ContentCachingResponseWrapper;
 import site.yuanshen.genshin.core.dsp.config.DspProperties;
+import site.yuanshen.genshin.core.dsp.protocol.DspTraceTag;
 import site.yuanshen.genshin.core.service.SysActionLogService;
 import site.yuanshen.genshin.core.utils.ClientUtils;
 
@@ -143,6 +144,10 @@ public class DspTokenCookieFilter extends OncePerRequestFilter {
     /**
      * 记一条 {@code DSP_ISSUE} 操作日志，留下「谁在什么时候拿到了哪张凭证」。
      *
+     * <p>extraData 三项：sign 是 DSP 凭证签名，exp 是秒级过期时间，traceTag 是水印载荷里那枚
+     * 标签。三者都可用于事后反查：拿到水印的人解出 traceTag，持密钥方枚举 uid 重算比对即可
+     * 定位到这条签发记录；sign 与 exp 则能与边缘的验签、过期判定对上。
+     *
      * <p>把请求显式传给 {@link ClientUtils}：本过滤器排在 RequestContextFilter（order = -105）之前，
      * 过滤器链上还没有「当前请求」，不显式传的话 ipv4 会记成 "N/A"。
      *
@@ -153,7 +158,8 @@ public class DspTokenCookieFilter extends OncePerRequestFilter {
         try {
             Map<String, Object> extraData = new HashMap<>(4);
             extraData.put("sign", issued.getSignature());
-            extraData.put("payload", issued.getPayload().serialize());
+            extraData.put("exp", issued.getPayload().getExpireAt());
+            extraData.put("traceTag", DspTraceTag.of(dspProperties.getSigningSecretKey(), userId));
             sysActionLogService.addNewLog(
                 userId, ACTION_DSP_ISSUE, false, extraData,
                 ClientUtils.getClientInfo(request, null, null)
