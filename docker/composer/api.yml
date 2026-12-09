@@ -53,18 +53,16 @@ services:
       nacos:
         condition: service_healthy
     networks:
-      gsapi-api:
-        aliases:
-          - api-core.local
-      gsapi-img: {}
+      - gsapi-api
+      - gsapi-img
     environment:
       # JWT 密钥库路径与口令：密钥库以只读文件方式挂载，不再内置在镜像中
       - OAUTH2_JKS_LOCATION=${OAUTH2_JKS_LOCATION:-file:/data/secrets/oauth2.jks}
       - OAUTH2_JKS_PASSWORD=${OAUTH2_JKS_PASSWORD:?OAUTH2_JKS_PASSWORD is required, see docker/.env.example}
       # api-core 同时挂在 gsapi-api 与 gsapi-img 两个网络。不指定时 Spring Cloud
       # 会挑到 img 网段的 IP 注册进 Nacos，而网关只在 gsapi-api 网段，转发时
-      # 连不上那个 IP，表现是登录后各接口 502。固定用网关同网段的 alias。
-      - SPRING_CLOUD_NACOS_DISCOVERY_IP=api-core.local
+      # 连不上那个 IP，表现是登录后各接口 502。固定注册网关同网段可达的服务名。
+      - SPRING_CLOUD_NACOS_DISCOVERY_IP=api-core
     volumes:
       - ${DATA_DIR}/api/logs/core:/data/logs
       - ${DATA_DIR}/api/secrets:/data/secrets:ro

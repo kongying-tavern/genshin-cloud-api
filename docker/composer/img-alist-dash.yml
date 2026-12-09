@@ -15,9 +15,7 @@ services:
       minio-init:
         condition: service_completed_successfully
     networks:
-      gsapi-img:
-        aliases:
-          - minio-proxy.local
+      - gsapi-img
     volumes:
       - ${DATA_DIR}/minio-proxy/log:/data/log
     ports:
