@@ -62,9 +62,7 @@ services:
       minio-init:
         condition: service_completed_successfully
     networks:
-      gsapi-img:
-        aliases:
-          - minio-img2webp.local
+      - gsapi-img
     environment:
       TZ: ${MINIO_IMG2WEBP_TZ}
       REDIS_ADDRESS: redis.local:6379
