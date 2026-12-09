@@ -1,5 +1,5 @@
 networks:
   gsapi-api:
     name: gsapi-api
-  gsapi-img-alist:
-    name: gsapi-img-alist
+  gsapi-img:
+    name: gsapi-img

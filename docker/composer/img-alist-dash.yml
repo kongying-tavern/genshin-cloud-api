@@ -15,7 +15,7 @@ services:
       minio-init:
         condition: service_completed_successfully
     networks:
-      gsapi-img-alist:
+      gsapi-img:
         aliases:
           - minio-proxy.local
     volumes:
