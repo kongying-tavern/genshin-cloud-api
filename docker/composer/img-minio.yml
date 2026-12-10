@@ -27,7 +27,7 @@ services:
     image: gsapi/minio
     build:
       context: ${PROJECT_BASE:-../../}
-      dockerfile: docker/composer/img-alist.minio.Dockerfile
+      dockerfile: docker/composer/img.minio.Dockerfile
     networks:
       - gsapi-img
     environment:
@@ -53,7 +53,7 @@ services:
     image: gsapi/minio-img2webp
     build:
       context: ${PROJECT_BASE:-../../}
-      dockerfile: docker/composer/img-alist.minio-img2webp.Dockerfile
+      dockerfile: docker/composer/img.minio-img2webp.Dockerfile
     depends_on:
       minio-init:
         condition: service_completed_successfully
@@ -79,7 +79,7 @@ services:
     image: gsapi/minio-init
     build:
       context: ${PROJECT_BASE:-../../}
-      dockerfile: docker/composer/img-alist.minio-init.Dockerfile
+      dockerfile: docker/composer/img.minio-init.Dockerfile
     depends_on:
       redis:
         condition: service_healthy

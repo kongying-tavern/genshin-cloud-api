@@ -1,7 +1,7 @@
 FROM quay.io/minio/mc:RELEASE.2024-01-05T05-04-32Z
 
 WORKDIR /data
-COPY docker/config/img-alist-builder/minio-init .
+COPY docker/config/img-builder/minio-init .
 
 RUN chmod +x /data/init.sh
 

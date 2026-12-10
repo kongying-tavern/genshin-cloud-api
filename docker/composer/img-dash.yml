@@ -1,6 +1,6 @@
 include:
   - _network.yml
-  - img-alist-minio.yml
+  - img-minio.yml
 
 services:
   # Main services
@@ -10,7 +10,7 @@ services:
     image: gsapi/minio-proxy
     build:
       context: ${PROJECT_BASE:-../../}
-      dockerfile: docker/composer/img-alist.minio-proxy.Dockerfile
+      dockerfile: docker/composer/img.minio-proxy.Dockerfile
     depends_on:
       minio-init:
         condition: service_completed_successfully
