@@ -62,8 +62,8 @@ docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./composer/api.yml"
 [tasks.img] # !! build & run image host
 dependencies = [
     { name = "img-minio-build" },
-    { name = "img-dash-build" },
-    { name = "img-dash-run" },
+    { name = "img-minio-proxy-build" },
+    { name = "img-minio-proxy-run" },
 ]
 
 [tasks.img-minio] # >!! build & run image host (minio)
@@ -99,7 +99,7 @@ docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-minio.yml"
 docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-minio.yml"
 '''
 
-[tasks.img-dash-build] # >!! build image host (minio + proxy)
+[tasks.img-minio-proxy-build] # >!! build image host (minio + proxy)
 script = '''
 #!@duckscript
 !include_files ./makefile/util.env.ds ./makefile/util.docker.ds
@@ -109,10 +109,10 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-dash.yml"
+docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-minio-proxy.yml"
 '''
 
-[tasks.img-dash-run] # >!! run image host (minio + proxy)
+[tasks.img-minio-proxy-run] # >!! run image host (minio + proxy)
 script = '''
 #!@duckscript
 !include_files ./makefile/util.env.ds ./makefile/util.docker.ds
@@ -122,8 +122,8 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-dash.yml"
-docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-dash.yml"
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-minio-proxy.yml"
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-minio-proxy.yml"
 '''
 
 # help
