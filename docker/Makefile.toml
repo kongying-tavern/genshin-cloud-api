@@ -58,55 +58,21 @@ docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./composer/api.yml"
 docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./composer/api.yml"
 '''
 
-# img-local: image local host
-[tasks.img-local] # !! build & run image local host
+# img: image host
+[tasks.img] # !! build & run image host
 dependencies = [
-    { name = "img-local-build" },
-    { name = "img-local-run" }
+    { name = "img-minio-build" },
+    { name = "img-minio-proxy-build" },
+    { name = "img-minio-proxy-run" },
 ]
 
-[tasks.img-local-build] # >!! build image local host
-script = '''
-#!@duckscript
-!include_files ./makefile/util.env.ds ./makefile/util.docker.ds
-prepare_envvars
-check_env
-
-ENV_FILE = get_env ENV_FILE
-PROJECT_NAME = get_env PROJECT_NAME
-
-docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-local.yml"
-'''
-
-[tasks.img-local-run] # >!! run image local host
-script = '''
-#!@duckscript
-!include_files ./makefile/util.env.ds ./makefile/util.docker.ds
-prepare_envvars
-check_env
-
-ENV_FILE = get_env ENV_FILE
-PROJECT_NAME = get_env PROJECT_NAME
-
-docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-local.yml"
-docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-local.yml"
-'''
-
-# img-alist: image alist host
-[tasks.img-alist] # !! build & run image alist host
+[tasks.img-minio] # >!! build & run image host (minio)
 dependencies = [
-    { name = "img-alist-minio-build" },
-    { name = "img-alist-dash-build" },
-    { name = "img-alist-dash-run" },
+    { name = "img-minio-build" },
+    { name = "img-minio-run" }
 ]
 
-[tasks.img-alist-minio] # >!! build & run image alist host (minio)
-dependencies = [
-    { name = "img-alist-minio-build" },
-    { name = "img-alist-minio-run" }
-]
-
-[tasks.img-alist-minio-build] # >!! build image alist host (minio)
+[tasks.img-minio-build] # >!! build image host (minio)
 script = '''
 #!@duckscript
 !include_files ./makefile/util.env.ds ./makefile/util.docker.ds
@@ -116,10 +82,10 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-alist-minio.yml"
+docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-minio.yml"
 '''
 
-[tasks.img-alist-minio-run] # >!! run image alist host (minio)
+[tasks.img-minio-run] # >!! run image host (minio)
 script = '''
 #!@duckscript
 !include_files ./makefile/util.env.ds ./makefile/util.docker.ds
@@ -129,11 +95,11 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-alist-minio.yml"
-docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-alist-minio.yml"
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-minio.yml"
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-minio.yml"
 '''
 
-[tasks.img-alist-dash-build] # >!! build image alist host (minio + alist)
+[tasks.img-minio-proxy-build] # >!! build image host (minio + proxy)
 script = '''
 #!@duckscript
 !include_files ./makefile/util.env.ds ./makefile/util.docker.ds
@@ -143,10 +109,10 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-alist-dash.yml"
+docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-minio-proxy.yml"
 '''
 
-[tasks.img-alist-dash-run] # >!! run image alist host (minio + alist)
+[tasks.img-minio-proxy-run] # >!! run image host (minio + proxy)
 script = '''
 #!@duckscript
 !include_files ./makefile/util.env.ds ./makefile/util.docker.ds
@@ -156,8 +122,8 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-alist-dash.yml"
-docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-alist-dash.yml"
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-minio-proxy.yml"
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./composer/img-minio-proxy.yml"
 '''
 
 # help

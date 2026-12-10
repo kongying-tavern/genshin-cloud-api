@@ -1,0 +1,23 @@
+include:
+  - _network.yml
+  - img-minio.yml
+
+services:
+  # Main services
+  minio-proxy:
+    container_name: gsapi-minio-proxy
+    hostname: gsapi-minio-proxy
+    image: gsapi/minio-proxy
+    build:
+      context: ${PROJECT_BASE:-../../}
+      dockerfile: docker/composer/img.minio-proxy.Dockerfile
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
+    networks:
+      - gsapi-img
+    volumes:
+      - ${DATA_DIR}/minio-proxy/log:/data/log
+    ports:
+      - ${MINIO_PORT_PROXY:-9010}:80
+    restart: always

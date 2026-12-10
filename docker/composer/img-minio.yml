@@ -8,9 +8,7 @@ services:
     hostname: gsapi-redis
     image: redis
     networks:
-      gsapi-img-alist:
-        aliases:
-          - redis.local
+      - gsapi-img
     volumes:
       - ${DATA_DIR}/redis/data:/data
       - ${DATA_DIR}/redis/conf/redis.conf:/usr/local/etc/redis/redis.conf
@@ -29,11 +27,9 @@ services:
     image: gsapi/minio
     build:
       context: ${PROJECT_BASE:-../../}
-      dockerfile: docker/composer/img-alist.minio.Dockerfile
+      dockerfile: docker/composer/img.minio.Dockerfile
     networks:
-      gsapi-img-alist:
-        aliases:
-          - minio.local
+      - gsapi-img
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASS}
@@ -57,20 +53,18 @@ services:
     image: gsapi/minio-img2webp
     build:
       context: ${PROJECT_BASE:-../../}
-      dockerfile: docker/composer/img-alist.minio-img2webp.Dockerfile
+      dockerfile: docker/composer/img.minio-img2webp.Dockerfile
     depends_on:
       minio-init:
         condition: service_completed_successfully
     networks:
-      gsapi-img-alist:
-        aliases:
-          - minio-img2webp.local
+      - gsapi-img
     environment:
       TZ: ${MINIO_IMG2WEBP_TZ}
-      REDIS_ADDRESS: redis.local:6379
+      REDIS_ADDRESS: redis:6379
       REDIS_LIST: MINIO_BUCKET_NOTIFY:IMAGE
       MINIO_BUCKET: ${MINIO_BUCKET_IMAGE}
-      MINIO_ADDRESS: minio.local:9000
+      MINIO_ADDRESS: minio:9000
       MINIO_ACCESS_KEY_ID: ${MINIO_KEY}
       MINIO_SECRET_ACCESS_KEY: ${MINIO_SECRET}
       MINIO_USE_SSL: false
@@ -85,14 +79,14 @@ services:
     image: gsapi/minio-init
     build:
       context: ${PROJECT_BASE:-../../}
-      dockerfile: docker/composer/img-alist.minio-init.Dockerfile
+      dockerfile: docker/composer/img.minio-init.Dockerfile
     depends_on:
       redis:
         condition: service_healthy
       minio:
         condition: service_healthy
     networks:
-      - gsapi-img-alist
+      - gsapi-img
     environment:
       MINIO_ROOT_USERNAME: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASS}
