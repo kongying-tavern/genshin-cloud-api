@@ -19,7 +19,7 @@ function step_init_minio () {
     --secret-key "${MINIO_SECRET}" \
     --policy /data/policy/uploadService.json \
     --name "UploadSvc" \
-    --description "Image Upload Service" \
+    --description "Upload Service" \
     minio "${MINIO_ROOT_USERNAME}"
 }
 
@@ -39,7 +39,9 @@ function step_add_img2webp_trigger () {
     --with-versioning \
     minio/${MINIO_BUCKET_IMAGE}
   mc version enable minio/${MINIO_BUCKET_IMAGE}
-  mc anonymous set public minio/${MINIO_BUCKET_IMAGE}
+  # Bucket policy only affects anonymous access, not the service account IAM policy.
+  # All reads are anonymous GET/HEAD; writes go through the authenticated service account.
+  mc anonymous set download minio/${MINIO_BUCKET_IMAGE}
 
   # Remove only this ARN's events, then add the four rules back.
   if mc event ls minio/${MINIO_BUCKET_IMAGE} 2>/dev/null | grep "arn:minio:sqs::1:redis" >/dev/null; then
