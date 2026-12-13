@@ -43,10 +43,9 @@ function step_add_img2webp_trigger () {
   # All reads are anonymous GET/HEAD; writes go through the authenticated service account.
   mc anonymous set download minio/${MINIO_BUCKET_IMAGE}
 
-  # Remove only this ARN's events, then add the four rules back.
-  if mc event ls minio/${MINIO_BUCKET_IMAGE} 2>/dev/null | grep "arn:minio:sqs::1:redis" >/dev/null; then
-    mc event rm minio/${MINIO_BUCKET_IMAGE} arn:minio:sqs::1:redis --event ''
-  fi
+  # Clear events for this ARN unconditionally; the mc image has no grep.
+  # Ignore the error when the ARN has no event rules.
+  mc event rm minio/${MINIO_BUCKET_IMAGE} arn:minio:sqs::1:redis --event '' >/dev/null 2>&1 || true
   mc event add minio/${MINIO_BUCKET_IMAGE} arn:minio:sqs::1:redis --suffix .jpg --event put
   mc event add minio/${MINIO_BUCKET_IMAGE} arn:minio:sqs::1:redis --suffix .jpeg --event put
   mc event add minio/${MINIO_BUCKET_IMAGE} arn:minio:sqs::1:redis --suffix .jfif --event put
