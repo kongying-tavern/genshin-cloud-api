@@ -15,7 +15,6 @@ public class MinioSaoImpl implements MinioSao {
         MinioClient minioClient = MinioClient.builder()
             .endpoint(endpoint)
             .credentials(key, secret)
-            .credentialsProvider(null)
             .build();
         return minioClient;
     }
