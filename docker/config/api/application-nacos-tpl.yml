@@ -1,9 +1,0 @@
-spring:
-  cloud:
-    nacos:
-      server-addr: nacos:8848
-      username: {{NACOS_USER}}
-      password: {{NACOS_PASS}}
-      config:
-        server-addr: nacos:8848
-        file-extension: yaml

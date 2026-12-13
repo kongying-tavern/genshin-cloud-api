@@ -61,12 +61,6 @@ application-oauth-dev.yml
 application-oauth-uat.yml
 application-oauth-prod.yml
 
-### Docker ###
-docker/.env
-docker/.env.*
-!docker/.env.example
-docker/**/.data
-
 ### Env files ###
 .env
 .env.*

@@ -1,7 +1,0 @@
-image:
-  minio:
-    endpoint: http://minio:9000
-    key: {{MINIO_KEY}}
-    secret: {{MINIO_SECRET}}
-    bucket: {{MINIO_BUCKET_IMAGE}}
-    static-url-template: {{MINIO_URL_TEMPLATE}}
