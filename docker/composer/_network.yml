@@ -1,5 +1,0 @@
-networks:
-  gsapi-api:
-    name: gsapi-api
-  gsapi-img:
-    name: gsapi-img

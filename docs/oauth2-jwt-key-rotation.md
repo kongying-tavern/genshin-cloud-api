@@ -28,11 +28,11 @@ keytool -genkeypair \
 install -m 600 oauth2.jks "$DATA_DIR/api/secrets/oauth2.jks"
 ```
 
-目录 `$DATA_DIR/api/secrets` 由 `docker/composer/api.yml` 以只读方式挂载到容器内 `/data/secrets`。
+目录 `$DATA_DIR/api/secrets` 由部署仓库 `genshin-cloud-env` 的 `services/api/compose.yaml` 以只读方式挂载到容器内 `/data/secrets`。
 
 ## 3. 配置口令
 
-在 `docker/.env`（由 `docker/.env.example` 复制）中设置，**不要提交**：
+在部署仓库 `genshin-cloud-env` 根目录的 `.env`（由 `.env.example` 复制）中设置，**不要提交**：
 
 ```dotenv
 OAUTH2_JKS_LOCATION=file:/data/secrets/oauth2.jks
@@ -44,7 +44,7 @@ OAUTH2_JKS_PASSWORD=<新口令>
 
 ## 4. 滚动重启与失效确认
 
-1. 重启 api-core（`cargo make api-run` 或 `docker compose ... up -d api-core`）。
+1. 在部署仓库 `genshin-cloud-env` 下执行 `cargo make api` 重启 api 服务。
 2. 旧的 access/refresh token 因签名密钥变化**立即失效**，所有用户需重新登录；
    前端收到 403 后应走登出/重登流程（这是本次轮换的预期代价）。
 3. 验证：

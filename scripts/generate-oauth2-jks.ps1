@@ -32,7 +32,7 @@ function Show-Help {
 
 说明:
   密钥库类型为 PKCS12，文件名沿用 .jks。密钥口令复用库口令。
-  生成后请把口令写入 docker/.env 的 OAUTH2_JKS_PASSWORD，不要提交到仓库。
+  生成后请把口令写入部署仓库 genshin-cloud-env 根目录 .env 的 OAUTH2_JKS_PASSWORD，不要提交到仓库。
 "@
 }
 
@@ -71,4 +71,4 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Output "密钥库已生成: $Output"
-Write-Output "请把口令写入 docker/.env 的 OAUTH2_JKS_PASSWORD，不要提交到仓库。"
+Write-Output "请把口令写入部署仓库 genshin-cloud-env 根目录 .env 的 OAUTH2_JKS_PASSWORD，不要提交到仓库。"
