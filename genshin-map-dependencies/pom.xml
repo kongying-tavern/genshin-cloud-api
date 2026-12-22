@@ -24,7 +24,7 @@
         <hutool.version>5.8.40</hutool.version>
         <velocity.version>2.3</velocity.version>
         <aws-sdk.version>2.25.27</aws-sdk.version>
-        <guava.version>30.0-jre</guava.version>
+        <guava.version>33.7.2-jre</guava.version>
         <okhttp.version>4.12.0</okhttp.version>
         <jsoup.version>1.23.2</jsoup.version>
         <ip2region.version>2.7.0</ip2region.version>
