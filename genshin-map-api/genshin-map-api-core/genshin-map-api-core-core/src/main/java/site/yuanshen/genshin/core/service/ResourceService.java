@@ -1,76 +1,55 @@
 package site.yuanshen.genshin.core.service;
 
 import cn.hutool.core.util.StrUtil;
-import io.minio.MinioClient;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import site.yuanshen.common.core.exception.GenshinApiException;
-import site.yuanshen.common.core.exception.minio.BucketNotFoundException;
-import site.yuanshen.common.core.exception.minio.ObjectPutException;
-import site.yuanshen.common.core.utils.TemplateUtils;
+import site.yuanshen.common.core.exception.s3.BucketNotFoundException;
+import site.yuanshen.common.core.exception.s3.ObjectPutException;
 import site.yuanshen.data.dto.ResourceUploadDto;
 import site.yuanshen.data.vo.ResourceUploadVo;
-import site.yuanshen.genshin.core.sao.MinioSao;
-
-import java.util.HashMap;
-import java.util.Map;
+import site.yuanshen.genshin.core.sao.S3Sao;
+import software.amazon.awssdk.services.s3.S3Client;
 
 @Service
 @RequiredArgsConstructor
 public class ResourceService {
 
-    @Value("${image.minio.key}")
-    private String minioKey = "";
+    @Value("${image.s3.key}")
+    private String s3Key = "";
 
-    @Value("${image.minio.secret}")
-    private String minioSecret = "";
+    @Value("${image.s3.secret}")
+    private String s3Secret = "";
 
-    @Value("${image.minio.endpoint}")
-    private String minioEndpoint = "";
+    @Value("${image.s3.endpoint}")
+    private String s3Endpoint = "";
 
-    @Value("${image.minio.bucket}")
-    private String minioBucket = "";
+    @Value("${image.s3.bucket}")
+    private String s3Bucket = "";
 
-    @Value("${image.minio.static-url-template}")
-    private String minioUrlTemplate = "";
+    @Value("${image.s3.public-url-base}")
+    private String publicUrlBase = "";
 
-    private final MinioSao minioSao;
+    private final S3Sao s3Sao;
 
     public ResourceUploadVo getResource(String filePath) {
         final ResourceUploadVo fileInfo = new ResourceUploadVo();
 
         try {
-            MinioClient minioClient = minioSao.createClient(minioEndpoint, minioKey, minioSecret);
-            boolean bucketFound = minioSao.bucketExist(minioClient, minioBucket);
+            S3Client s3Client = s3Sao.createClient(s3Endpoint, s3Key, s3Secret);
+            boolean bucketFound = s3Sao.bucketExist(s3Client, s3Bucket);
             if (!bucketFound) {
                 throw new BucketNotFoundException();
             }
 
-            boolean objectFound = minioSao.objectExists(minioClient, minioBucket, filePath);
+            boolean objectFound = s3Sao.objectExists(s3Client, s3Bucket, filePath);
             if (objectFound) {
                 // 处理返回数据
-                final String outputEndpointParam = StrUtil.removeSuffix(minioEndpoint, "/");
                 final String outputPathParam = StrUtil.removePrefix(filePath, "/");
-                final String outputPathFullParam = minioBucket + "/" + outputPathParam;
-                String outputUrl = "";
-                Map<String, Object> outputParams = new HashMap<>() {
-                    {
-                        put("entrypoint", outputEndpointParam);
-                        put("bucket", minioBucket);
-                        put("path", outputPathParam);
-                        put("fullPath", outputPathFullParam);
-                    }
-                };
-                String outputUrlTpl = "";
-                if (StrUtil.isBlank(minioUrlTemplate)) {
-                    outputUrlTpl = "[[entrypoint]]/[[bucket]]/[[path]]";
-                } else {
-                    outputUrlTpl = minioUrlTemplate;
-                }
-                outputUrlTpl = outputUrlTpl.replace("[[", "${").replace("]]", "}");
-                outputUrl = TemplateUtils.execTemplate(outputUrlTpl, outputParams);
+                final String outputUrl = StrUtil.removeSuffix(publicUrlBase, "/")
+                    + "/" + s3Bucket + "/" + outputPathParam;
 
                 fileInfo.setFilePath(outputPathParam);
                 fileInfo.setFileUrl(outputUrl);
@@ -91,7 +70,7 @@ public class ResourceService {
         if (file == null) {
             throw new GenshinApiException("请上传有效图片文件");
         }
-        if (!StrUtil.isAllNotBlank(minioEndpoint, minioKey, minioSecret, minioBucket)) {
+        if (!StrUtil.isAllNotBlank(s3Endpoint, s3Key, s3Secret, s3Bucket)) {
             throw new GenshinApiException("服务器参数错误，无法上传图片");
         }
         final String filePath = StrUtil.blankToDefault(uploadDto.getFilePath(), "");
@@ -100,44 +79,27 @@ public class ResourceService {
         }
 
         try {
-            MinioClient minioClient = minioSao.createClient(minioEndpoint, minioKey, minioSecret);
-            boolean bucketFound = minioSao.bucketExist(minioClient, minioBucket);
+            S3Client s3Client = s3Sao.createClient(s3Endpoint, s3Key, s3Secret);
+            boolean bucketFound = s3Sao.bucketExist(s3Client, s3Bucket);
             if (!bucketFound) {
                 throw new BucketNotFoundException();
             }
 
-            boolean objectFound = minioSao.objectExists(minioClient, minioBucket, filePath);
+            boolean objectFound = s3Sao.objectExists(s3Client, s3Bucket, filePath);
             if (objectFound) {
                 throw new RuntimeException("当前文件已存在，请更换文件路径");
             }
 
-            String objectPutPath = minioSao.putObject(minioClient, minioBucket, filePath, file);
+            String objectPutPath = s3Sao.putObject(s3Client, s3Bucket, filePath, file);
             objectPutPath = StrUtil.blankToDefault(objectPutPath, "");
             if (StrUtil.isBlank(objectPutPath)) {
                 throw new ObjectPutException();
             }
 
             // 处理返回数据
-            final String outputEndpointParam = StrUtil.removeSuffix(minioEndpoint, "/");
             final String outputPathParam = StrUtil.removePrefix(objectPutPath, "/");
-            final String outputPathFullParam = minioBucket + "/" + outputPathParam;
-            String outputUrl = "";
-            Map<String, Object> outputParams = new HashMap<>() {
-                {
-                    put("entrypoint", outputEndpointParam);
-                    put("bucket", minioBucket);
-                    put("path", outputPathParam);
-                    put("fullPath", outputPathFullParam);
-                }
-            };
-            String outputUrlTpl = "";
-            if (StrUtil.isBlank(minioUrlTemplate)) {
-                outputUrlTpl = "[[entrypoint]]/[[bucket]]/[[path]]";
-            } else {
-                outputUrlTpl = minioUrlTemplate;
-            }
-            outputUrlTpl = outputUrlTpl.replace("[[", "${").replace("]]", "}");
-            outputUrl = TemplateUtils.execTemplate(outputUrlTpl, outputParams);
+            final String outputUrl = StrUtil.removeSuffix(publicUrlBase, "/")
+                + "/" + s3Bucket + "/" + outputPathParam;
 
             fileInfo.setFilePath(outputPathParam);
             fileInfo.setFileUrl(outputUrl);
