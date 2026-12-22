@@ -111,7 +111,7 @@
                 <type>pom</type>
             </dependency>
 
-            <!-- okhttp3 (minio supplement) -->
+            <!-- okhttp3 (RestTemplate) -->
             <dependency>
                 <groupId>com.squareup.okhttp3</groupId>
                 <artifactId>okhttp</artifactId>
