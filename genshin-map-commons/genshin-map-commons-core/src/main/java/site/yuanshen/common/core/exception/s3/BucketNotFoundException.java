@@ -1,4 +1,4 @@
-package site.yuanshen.common.core.exception.minio;
+package site.yuanshen.common.core.exception.s3;
 
 public class BucketNotFoundException extends RuntimeException {
     public BucketNotFoundException() {
