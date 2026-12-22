@@ -125,7 +125,7 @@
             <dependency>
                 <groupId>com.nimbusds</groupId>
                 <artifactId>nimbus-jose-jwt</artifactId>
-                <version>8.23</version>
+                <version>9.37.4</version>
             </dependency>
             <dependency>
                 <groupId>org.postgresql</groupId>
